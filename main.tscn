@@ -1,6 +1,8 @@
-[gd_scene load_steps=7 format=3 uid="uid://dvfirn02ebkik"]
+[gd_scene load_steps=9 format=3 uid="uid://dvfirn02ebkik"]
 
 [ext_resource type="Script" uid="uid://blj48xbrq4f2w" path="res://main.gd" id="1_ig7tw"]
+[ext_resource type="AudioStream" uid="uid://dy3c034m1jvlh" path="res://assets/pop.wav" id="2_h2yge"]
+[ext_resource type="AudioStream" uid="uid://cmolbvwo5o3r" path="res://assets/buzz.wav" id="3_1bvp3"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_ig7tw"]
 font_size = 46
@@ -115,3 +117,9 @@ label_settings = SubResource("LabelSettings_h2yge")
 layout_mode = 2
 theme = SubResource("Theme_1bvp3")
 text = "START GAME"
+
+[node name="SuccessSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_h2yge")
+
+[node name="FailSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_1bvp3")

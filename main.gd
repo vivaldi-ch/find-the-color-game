@@ -9,12 +9,17 @@ extends Control
 @onready var result_label = $GameOverScreen/VBoxContainer/ResultLabel
 @onready var restart_button = $GameOverScreen/VBoxContainer/RestartButton
 
-# NEW: Title Screen Refs
+# Title Screen Refs
 @onready var title_screen = $TitleScreen
 @onready var start_button = $TitleScreen/VBoxContainer/StartButton
 
+# Sound Refs
+@onready var success_sound = $SuccessSound
+@onready var fail_sound = $FailSound
+
 var score = 0
-var grid_size = 100
+var grid_row_count = 10
+var grid_size = grid_row_count * grid_row_count
 var game_active = false
 var total_time = 30.0
 var current_time = 0
@@ -25,7 +30,6 @@ var max_diff = 0.2
 var diff_step = 0.01
 
 func _ready():
-	# Connect BOTH buttons
 	restart_button.pressed.connect(_on_restart_pressed)
 	start_button.pressed.connect(_on_start_pressed) # NEW
 	
@@ -33,9 +37,6 @@ func _ready():
 	game_over_screen.visible = false
 	title_screen.visible = true  # Show title
 	top_label.text = ""          # Hide score/time initially
-	
-	# DO NOT call reset_game() here anymore! 
-	# We wait for the player to click Start.
 
 func _on_start_pressed():
 	title_screen.visible = false
@@ -59,8 +60,6 @@ func reset_game():
 	start_level()
 
 func start_level():
-	# ... (Keep your existing start_level code exactly the same) ...
-	# Just ensuring the code block is concise here:
 	for child in grid.get_children(): child.queue_free()
 	var difficulty = clamp(max_diff - (score * diff_step), min_diff, max_diff)
 	var base_color = Color.from_hsv(randf(), randf_range(0.5, 1.0), randf_range(0.8, 1.0))
@@ -69,7 +68,7 @@ func start_level():
 	
 	for i in range(grid_size):
 		var square = ColorRect.new()
-		var dynamic_size = (get_viewport_rect().size.y - 150) / 10
+		var dynamic_size = _calculate_dynamic_size()
 		square.custom_minimum_size = Vector2(dynamic_size, dynamic_size)
 		
 		if i == winner_index:
@@ -81,15 +80,22 @@ func start_level():
 			
 		square.gui_input.connect(_on_square_input.bind(square))
 		grid.add_child(square)
+		
+func _calculate_dynamic_size():
+	var viewport_size = get_viewport_rect().size
+	var min_dimension = min(viewport_size.x, viewport_size.y)
+	return (min_dimension - 150) / grid_row_count
 
 func _on_square_input(event: InputEvent, square: ColorRect):
 	if not game_active: return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if square.get_meta("is_winner"):
+			success_sound.play()
 			score += 1
 			start_level()
 		else:
-			highlight_correct_square()
+			fail_sound.play()
+			shake_screen()
 			game_over("WRONG CHOICE!")
 
 func generate_target_color(base: Color, diff: float) -> Color:
@@ -122,13 +128,26 @@ func highlight_correct_square():
 func game_over(reason: String):
 	game_active = false
 	
+	# Show the correct square first
 	highlight_correct_square()
 	await get_tree().create_timer(2.0).timeout
 	
-	# 3. SHOW THE OVERLAY instead of waiting
+	# Game over screen
 	result_label.text = reason + "\nFinal Score: " + str(score)
 	game_over_screen.visible = true
 
-# 4. NEW FUNCTION to handle the button click
+func shake_screen():
+	var tween = create_tween()
+	var original_pos = position # Store the (0,0) position
+	
+	# Shake 4 times
+	for i in 4:
+		# Move random amount between -5 and 5 pixels
+		var offset = Vector2(randf_range(-5, 5), randf_range(-5, 5))
+		tween.tween_property(self, "position", original_pos + offset, 0.05)
+		
+	# Reset to normal
+	tween.tween_property(self, "position", original_pos, 0.05)
+
 func _on_restart_pressed():
 	reset_game()
